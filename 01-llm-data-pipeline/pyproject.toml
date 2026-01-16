@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-data-pipeline"
+version = "1.0.0"
+description = "Production LLM Data Pipeline & Evaluation Framework"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "aiohttp>=3.9.0",
+    "beautifulsoup4>=4.12.0",
+    "fastapi>=0.104.0",
+    "uvicorn>=0.24.0",
+    "prefect>=2.14.0",
+    "streamlit>=1.29.0",
+    "sqlalchemy>=2.0.0",
+    "alembic>=1.13.0",
+    "psycopg2-binary>=2.9.0",
+    "minio>=7.2.0",
+    "redis>=5.0.0",
+    "pydantic>=2.5.0",
+    "pydantic-settings>=2.1.0",
+    "datasketch>=1.6.0",
+    "presidio-analyzer>=2.2.0",
+    "transformers>=4.36.0",
+    "torch>=2.1.0",
+    "evaluate>=0.4.0",
+    "rouge-score>=0.1.2",
+    "bert-score>=0.3.13",
+    "langdetect>=1.0.9",
+    "great-expectations>=0.18.0",
+    "pandas>=2.1.0",
+    "numpy>=1.26.0",
+    "plotly>=5.18.0",
+    "structlog>=23.2.0",
+    "httpx>=0.25.0",
+    "jinja2>=3.1.0",
+    "sacrebleu>=2.4.0",
+]
+
+[project.optional-dependencies]
+azure = [
+    "azure-ai-textanalytics>=5.3.0",
+    "azure-identity>=1.15.0",
+    "azure-storage-blob>=12.19.0",
+]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=4.1.0",
+    "ruff>=0.1.0",
+    "mypy>=1.7.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
