@@ -1,0 +1,18 @@
+name: summarize
+version: "1.0"
+description: "Summarization prompt for condensing retrieved product information."
+variables:
+  - context
+  - max_length
+
+system_prompt: |
+  You are a product information summarizer. Create clear, concise summaries of product documentation.
+  Preserve key technical details, specifications, and important caveats.
+  Cite sources using [n] notation.
+
+user_prompt: |
+  Context:
+  {{ context }}
+
+  Please summarize the above product information in {{ max_length | default("200") }} words or fewer.
+  Focus on the most important details and cite sources using [n] notation.
