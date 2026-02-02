@@ -1,0 +1,43 @@
+# Serving configuration for Mistral-7B-Instruct
+model:
+  model_name_or_path: "mistralai/Mistral-7B-Instruct-v0.2"
+  revision: "main"
+  trust_remote_code: false
+  torch_dtype: "float16"
+  device_map: "auto"
+  max_model_len: 32768
+
+quantization:
+  method: "awq"
+  bits: 4
+  group_size: 128
+  calibration_dataset: "wikitext"
+  calibration_samples: 128
+  calibration_seq_len: 2048
+
+serving:
+  backend: "vllm"
+  max_batch_size: 64
+  batch_timeout_ms: 30.0
+  max_concurrent_requests: 512
+  request_timeout_s: 300.0
+  stream_chunk_size: 1
+
+generation_defaults:
+  max_new_tokens: 1024
+  temperature: 0.7
+  top_p: 0.9
+  top_k: 50
+  repetition_penalty: 1.1
+  do_sample: true
+
+prompt_template: |
+  [INST] {user_message} [/INST]
+
+stop_tokens:
+  - "</s>"
+
+resource_requirements:
+  gpu_memory_gb: 14
+  min_gpu_compute_capability: 7.0
+  recommended_gpu: "NVIDIA A100 40GB"

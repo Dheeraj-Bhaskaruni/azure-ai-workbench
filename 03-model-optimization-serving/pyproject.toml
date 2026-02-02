@@ -1,0 +1,123 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "model-optimization-serving"
+version = "1.0.0"
+description = "Model Optimization & Serving Pipeline for LLMs"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "ML Engineering Team"},
+]
+
+dependencies = [
+    # Core ML
+    "torch>=2.1.0",
+    "transformers>=4.36.0",
+    "tokenizers>=0.15.0",
+    "accelerate>=0.25.0",
+    "safetensors>=0.4.0",
+    "datasets>=2.16.0",
+
+    # API & Serving
+    "fastapi>=0.109.0",
+    "uvicorn[standard]>=0.27.0",
+    "pydantic>=2.5.0",
+    "pydantic-settings>=2.1.0",
+    "httpx>=0.26.0",
+    "sse-starlette>=1.8.0",
+
+    # Monitoring & Logging
+    "prometheus-client>=0.19.0",
+    "structlog>=24.1.0",
+
+    # CLI
+    "typer[all]>=0.9.0",
+    "rich>=13.7.0",
+    "pyyaml>=6.0.1",
+
+    # Utilities
+    "numpy>=1.26.0",
+]
+
+[project.optional-dependencies]
+gpu = [
+    "auto-gptq>=0.7.0",
+    "autoawq>=0.2.0",
+    "vllm>=0.3.0",
+]
+
+cpu = [
+    "onnx>=1.15.0",
+    "onnxruntime>=1.17.0",
+]
+
+onnx = [
+    "onnx>=1.15.0",
+    "onnxruntime-gpu>=1.17.0",
+]
+
+azure = [
+    "azure-ai-ml>=1.15.0",
+    "azure-identity>=1.15.0",
+    "azure-storage-blob>=12.19.0",
+    "azure-mgmt-containerinstance>=11.0.0",
+]
+
+load-testing = [
+    "locust>=2.20.0",
+]
+
+dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.12.0",
+    "httpx>=0.26.0",
+    "ruff>=0.2.0",
+    "mypy>=1.8.0",
+    "pre-commit>=3.6.0",
+]
+
+all = [
+    "model-optimization-serving[gpu,onnx,load-testing,dev]",
+]
+
+[project.scripts]
+model-serving = "src.cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "gpu: marks tests that require GPU",
+    "integration: marks integration tests",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
