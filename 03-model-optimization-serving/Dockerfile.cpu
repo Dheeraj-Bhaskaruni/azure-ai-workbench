@@ -1,0 +1,29 @@
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY pyproject.toml /app/
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
+    && pip install --no-cache-dir transformers fastapi uvicorn pydantic pydantic-settings prometheus-client tqdm \
+    && pip install --no-cache-dir azure-storage-blob azure-identity azure-ai-ml
+
+COPY src/ /app/src/
+
+ENV MODEL_MODEL_NAME_OR_PATH=Qwen/Qwen2.5-0.5B
+ENV MODEL_TORCH_DTYPE=float32
+ENV MODEL_DEVICE_MAP=cpu
+ENV SERVING_HOST=0.0.0.0
+ENV SERVING_PORT=8000
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=30s --start-period=180s --retries=3 \
+    CMD curl -f http://localhost:8000/live || exit 1
+
+CMD ["uvicorn", "src.serving.server:app", "--host", "0.0.0.0", "--port", "8000"]
