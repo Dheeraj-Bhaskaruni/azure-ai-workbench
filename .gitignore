@@ -6,3 +6,6 @@ __pycache__/
 .DS_Store
 outputs/
 *.log
+quantized_models/
+onnx_models/
+chroma_data/
