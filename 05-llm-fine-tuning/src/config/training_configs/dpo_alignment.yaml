@@ -1,0 +1,94 @@
+model:
+  name_or_path: "mistralai/Mistral-7B-Instruct-v0.2"
+  torch_dtype: "bfloat16"
+  attn_implementation: "flash_attention_2"
+  quantization: "none"
+  device_map: "auto"
+  gradient_checkpointing: true
+  use_cache: false
+
+lora:
+  r: 32
+  lora_alpha: 64
+  lora_dropout: 0.05
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+  bias: "none"
+  task_type: "CAUSAL_LM"
+  use_rslora: false
+  use_dora: false
+
+training:
+  strategy: "dpo"
+  output_dir: "./outputs/dpo-mistral-7b-instruct"
+  num_train_epochs: 1.0
+  per_device_train_batch_size: 2
+  per_device_eval_batch_size: 4
+  gradient_accumulation_steps: 8
+  learning_rate: 5.0e-7
+  weight_decay: 0.0
+  warmup_ratio: 0.1
+  lr_scheduler_type: "cosine"
+  max_grad_norm: 1.0
+  optim: "rmsprop"
+  bf16: true
+  fp16: false
+  tf32: true
+  logging_steps: 5
+  eval_steps: 50
+  save_steps: 100
+  save_total_limit: 3
+  eval_strategy: "steps"
+  save_strategy: "steps"
+  load_best_model_at_end: true
+  metric_for_best_model: "eval_loss"
+  greater_is_better: false
+  report_to:
+    - tensorboard
+    - wandb
+  seed: 42
+  max_seq_length: 2048
+  packing: false
+
+dpo:
+  beta: 0.1
+  loss_type: "sigmoid"
+  reference_free: false
+  chosen_column: "chosen"
+  rejected_column: "rejected"
+  prompt_column: "prompt"
+  max_prompt_length: 512
+  max_target_length: 1024
+  label_smoothing: 0.0
+
+data:
+  dataset_name: "Anthropic/hh-rlhf"
+  format: "dpo"
+  val_split_ratio: 0.05
+  test_split_ratio: 0.02
+  preprocessing_num_workers: 4
+  shuffle: true
+  dedup: true
+
+eval:
+  metrics:
+    - perplexity
+  benchmarks:
+    - truthfulqa
+  llm_judge_model: "gpt-4"
+  safety_eval: true
+  generate_model_card: true
+
+wandb:
+  project: "llm-fine-tuning"
+  tags:
+    - mistral-7b-instruct
+    - dpo
+    - alignment
+
+distributed:
+  strategy: "auto"
+  num_gpus: 2

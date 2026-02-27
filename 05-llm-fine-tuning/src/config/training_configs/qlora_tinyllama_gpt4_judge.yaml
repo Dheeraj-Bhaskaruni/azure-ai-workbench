@@ -1,0 +1,98 @@
+# Fine-tune TinyLlama with QLoRA, evaluated by GPT-4 as Judge
+# Lightweight config suitable for a single consumer GPU (8GB+ VRAM) or Apple Silicon
+#
+# Usage:
+#   export OPENAI_API_KEY=sk-...
+#   export HF_TOKEN=hf_...
+#   llm-finetune train --config src/config/training_configs/qlora_tinyllama_gpt4_judge.yaml
+
+model:
+  name_or_path: "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+  torch_dtype: "bfloat16"
+  attn_implementation: "sdpa"          # Works on CPU/MPS/CUDA without flash-attn
+  quantization: "int4"                 # 4-bit QLoRA — fits in <6GB VRAM
+  device_map: "auto"
+  gradient_checkpointing: true
+  use_cache: false
+
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+  bias: "none"
+  task_type: "CAUSAL_LM"
+  use_rslora: false
+  use_dora: false
+
+training:
+  strategy: "qlora"
+  output_dir: "./outputs/qlora-tinyllama-gpt4"
+  num_train_epochs: 3.0
+  per_device_train_batch_size: 4
+  per_device_eval_batch_size: 8
+  gradient_accumulation_steps: 4       # Effective batch size = 16
+  learning_rate: 2.0e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.03
+  lr_scheduler_type: "cosine"
+  max_grad_norm: 0.3
+  optim: "paged_adamw_8bit"
+  bf16: true
+  fp16: false
+  tf32: false
+  logging_steps: 10
+  eval_steps: 50
+  save_steps: 100
+  save_total_limit: 2
+  eval_strategy: "steps"
+  save_strategy: "steps"
+  load_best_model_at_end: true
+  metric_for_best_model: "eval_loss"
+  greater_is_better: false
+  report_to:
+    - tensorboard
+  seed: 42
+  dataloader_num_workers: 2
+  group_by_length: true
+  packing: false
+  max_seq_length: 1024
+
+data:
+  dataset_name: "tatsu-lab/alpaca"
+  format: "alpaca"
+  instruction_column: "instruction"
+  input_column: "input"
+  output_column: "output"
+  val_split_ratio: 0.1
+  test_split_ratio: 0.05
+  max_samples: 5000                    # Start small for faster iteration
+  preprocessing_num_workers: 4
+  shuffle: true
+  dedup: true
+
+eval:
+  metrics:
+    - perplexity
+    - bleu
+    - rouge
+  benchmarks: []                       # Skip heavy benchmarks for quick runs
+  llm_judge_model: "gpt-4o"            # Use ChatGPT/GPT-4o as the judge
+  safety_eval: false
+  generate_model_card: true
+
+wandb:
+  project: "llm-fine-tuning"
+  tags:
+    - tinyllama
+    - qlora
+    - gpt4-judge
+    - alpaca
+
+distributed:
+  strategy: "auto"
+  num_gpus: 1

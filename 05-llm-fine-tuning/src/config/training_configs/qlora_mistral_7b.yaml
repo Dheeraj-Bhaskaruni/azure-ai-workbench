@@ -1,0 +1,97 @@
+model:
+  name_or_path: "mistralai/Mistral-7B-v0.1"
+  torch_dtype: "bfloat16"
+  attn_implementation: "flash_attention_2"
+  quantization: "int4"
+  device_map: "auto"
+  gradient_checkpointing: true
+  use_cache: false
+
+lora:
+  r: 64
+  lora_alpha: 16
+  lora_dropout: 0.1
+  target_modules:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+  bias: "none"
+  task_type: "CAUSAL_LM"
+  use_rslora: true
+  use_dora: false
+
+training:
+  strategy: "qlora"
+  output_dir: "./outputs/qlora-mistral-7b"
+  num_train_epochs: 3.0
+  per_device_train_batch_size: 8
+  per_device_eval_batch_size: 16
+  gradient_accumulation_steps: 2
+  learning_rate: 1.0e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.05
+  lr_scheduler_type: "cosine"
+  max_grad_norm: 0.3
+  optim: "paged_adamw_8bit"
+  bf16: true
+  fp16: false
+  tf32: true
+  logging_steps: 10
+  eval_steps: 50
+  save_steps: 100
+  save_total_limit: 3
+  eval_strategy: "steps"
+  save_strategy: "steps"
+  load_best_model_at_end: true
+  metric_for_best_model: "eval_loss"
+  greater_is_better: false
+  report_to:
+    - tensorboard
+    - wandb
+  seed: 42
+  dataloader_num_workers: 4
+  group_by_length: true
+  packing: true
+  max_seq_length: 4096
+  neftune_noise_alpha: 5.0
+
+data:
+  dataset_name: "Open-Orca/OpenOrca"
+  format: "chatml"
+  system_prompt: "You are a helpful AI assistant."
+  val_split_ratio: 0.05
+  test_split_ratio: 0.02
+  preprocessing_num_workers: 8
+  shuffle: true
+  dedup: true
+  max_samples: 100000
+  filter_max_length: 4096
+
+eval:
+  metrics:
+    - perplexity
+    - bleu
+    - rouge
+    - bertscore
+  benchmarks:
+    - mmlu
+    - hellaswag
+    - truthfulqa
+  num_few_shot: 5
+  safety_eval: true
+  generate_model_card: true
+
+wandb:
+  project: "llm-fine-tuning"
+  tags:
+    - mistral-7b
+    - qlora
+    - openorca
+
+distributed:
+  strategy: "auto"
+  num_gpus: 1

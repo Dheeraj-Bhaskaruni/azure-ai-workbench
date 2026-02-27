@@ -1,0 +1,88 @@
+model:
+  name_or_path: "microsoft/phi-2"
+  torch_dtype: "bfloat16"
+  attn_implementation: "flash_attention_2"
+  quantization: "none"
+  device_map: "auto"
+  gradient_checkpointing: true
+  use_cache: false
+  trust_remote_code: true
+
+training:
+  strategy: "full"
+  output_dir: "./outputs/full-finetune-phi2"
+  num_train_epochs: 2.0
+  per_device_train_batch_size: 2
+  per_device_eval_batch_size: 4
+  gradient_accumulation_steps: 16
+  learning_rate: 2.0e-5
+  weight_decay: 0.1
+  warmup_ratio: 0.05
+  lr_scheduler_type: "cosine"
+  max_grad_norm: 1.0
+  optim: "adamw_torch_fused"
+  bf16: true
+  fp16: false
+  tf32: true
+  logging_steps: 10
+  eval_steps: 200
+  save_steps: 400
+  save_total_limit: 2
+  eval_strategy: "steps"
+  save_strategy: "steps"
+  load_best_model_at_end: true
+  metric_for_best_model: "eval_loss"
+  greater_is_better: false
+  report_to:
+    - tensorboard
+    - wandb
+  seed: 42
+  dataloader_num_workers: 8
+  group_by_length: true
+  packing: false
+  max_seq_length: 2048
+
+data:
+  dataset_name: "databricks/databricks-dolly-15k"
+  format: "alpaca"
+  instruction_column: "instruction"
+  input_column: "context"
+  output_column: "response"
+  val_split_ratio: 0.1
+  test_split_ratio: 0.05
+  preprocessing_num_workers: 8
+  shuffle: true
+  dedup: true
+
+eval:
+  metrics:
+    - perplexity
+    - bleu
+    - rouge
+    - bertscore
+  benchmarks:
+    - mmlu
+    - hellaswag
+    - truthfulqa
+  num_few_shot: 5
+  safety_eval: true
+  generate_model_card: true
+
+wandb:
+  project: "llm-fine-tuning"
+  tags:
+    - phi-2
+    - full-finetune
+    - dolly
+
+distributed:
+  strategy: "fsdp"
+  num_gpus: 4
+  fsdp_config:
+    fsdp_sharding_strategy: "FULL_SHARD"
+    fsdp_auto_wrap_policy: "TRANSFORMER_BASED_WRAP"
+    fsdp_backward_prefetch: "BACKWARD_PRE"
+    fsdp_state_dict_type: "SHARDED_STATE_DICT"
+    fsdp_offload_params: false
+    fsdp_cpu_ram_efficient_loading: true
+    fsdp_sync_module_states: true
