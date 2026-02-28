@@ -1,6 +1,6 @@
 """LLM-as-a-Judge evaluation: pairwise comparison, single scoring, and multi-aspect.
 
-Uses a strong LLM (e.g., Claude Sonnet 4.6, GPT-4) to evaluate model outputs with
+Uses a strong LLM (e.g., Claude 3.5 Sonnet, GPT-4) to evaluate model outputs with
 structured scoring rubrics. Supports both Anthropic (Claude) and OpenAI providers.
 """
 
