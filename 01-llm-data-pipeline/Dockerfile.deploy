@@ -1,0 +1,10 @@
+FROM --platform=linux/amd64 python:3.11-slim
+
+WORKDIR /app
+COPY pyproject.toml .
+COPY src/ src/
+
+RUN pip install --no-cache-dir . 2>/dev/null || pip install --no-cache-dir fastapi uvicorn pydantic pydantic-settings structlog httpx azure-ai-textanalytics azure-storage-blob azure-identity python-dotenv
+
+EXPOSE 8000
+CMD ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
