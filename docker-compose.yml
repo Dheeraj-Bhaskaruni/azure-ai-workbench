@@ -1,0 +1,136 @@
+##############################################################################
+# Azure ML Platform — Master Docker Compose
+# Spins up all microservices + shared infrastructure
+#
+# Usage:
+#   docker-compose up -d              # start all services
+#   docker-compose up gateway          # start just the gateway
+#   docker-compose logs -f gateway     # follow gateway logs
+##############################################################################
+
+version: "3.9"
+
+services:
+
+  # ── Shared Infrastructure ──────────────────────────────────────
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 3
+    volumes:
+      - redis-data:/data
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: mlops
+      POSTGRES_PASSWORD: mlops
+      POSTGRES_DB: mlops
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mlops"]
+      interval: 10s
+      retries: 3
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  chromadb:
+    image: chromadb/chroma:latest
+    ports:
+      - "8100:8000"
+    volumes:
+      - chroma-data:/chroma/chroma
+
+  # ── Microservices ──────────────────────────────────────────────
+
+  data-pipeline:
+    build:
+      context: ./01-llm-data-pipeline
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8000"
+    env_file:
+      - ./01-llm-data-pipeline/.env
+    environment:
+      API_PORT: "8000"
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  rag-assistant:
+    build:
+      context: ./02-rag-product-assistant
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    env_file:
+      - ./02-rag-product-assistant/.env
+    environment:
+      CHROMADB_HOST: chromadb
+      CHROMADB_PORT: "8000"
+      REDIS_URL: redis://redis:6379/1
+    depends_on:
+      - chromadb
+      - redis
+    restart: unless-stopped
+
+  mlops-platform:
+    build:
+      context: ./04-mlops-platform
+      dockerfile: Dockerfile
+    ports:
+      - "8002:8000"
+    env_file:
+      - ./04-mlops-azure_ml_platform/.env
+    environment:
+      API_PORT: "8000"
+      DB_URL: postgresql://mlops:mlops@postgres:5432/mlops
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  model-serving:
+    build:
+      context: ./03-model-optimization-serving
+      dockerfile: Dockerfile
+    ports:
+      - "8003:8000"
+    environment:
+      SERVING_PORT: "8000"
+      SERVING_HOST: "0.0.0.0"
+    restart: unless-stopped
+
+  # ── API Gateway ────────────────────────────────────────────────
+
+  gateway:
+    build:
+      context: .
+      dockerfile: azure_ml_platform/Dockerfile
+    ports:
+      - "9000:9000"
+    environment:
+      DATA_PIPELINE_URL: http://data-pipeline:8000
+      RAG_ASSISTANT_URL: http://rag-assistant:8080
+      MLOPS_PLATFORM_URL: http://mlops-platform:8000
+      MODEL_SERVING_URL: http://model-serving:8000
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - data-pipeline
+      - rag-assistant
+      - mlops-platform
+      - model-serving
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  postgres-data:
+  chroma-data:
