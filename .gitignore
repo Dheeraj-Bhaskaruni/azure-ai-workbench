@@ -1,11 +1,49 @@
+# Secrets
+.env
+*.env
+
+# Python
 __pycache__/
 *.pyc
-.env
-.venv/
+*.pyo
 *.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
 .DS_Store
+Thumbs.db
+
+# Data & outputs
+*.db
+*.sqlite3
+chroma_data/
+chroma.log
 outputs/
-*.log
 quantized_models/
 onnx_models/
-chroma_data/
+*.onnx
+*.pt
+*.bin
+*.safetensors
+
+# Docker
+docker-compose.override.yml
+
+# Coverage
+.coverage
+htmlcov/
+.pytest_cache/
