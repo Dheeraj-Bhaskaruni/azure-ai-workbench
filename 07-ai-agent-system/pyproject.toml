@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-agent-system"
-version = "0.1.0"
+version = "0.2.0"
 description = "Enterprise-grade multi-agent AI system with orchestration, tool use, memory, and planning"
 requires-python = ">=3.10"
 license = {text = "MIT"}
