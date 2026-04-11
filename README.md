@@ -24,7 +24,7 @@ XX-project-name/
 │   └── ...           # Domain-specific modules
 ├── tests/            # pytest test suite
 ├── Dockerfile        # Development container
-├── Dockerfile.deploy # Production container (Azure Container Apps)
+├── Dockerfile.deploy # Production container for Azure (Azure Container Apps)
 └── pyproject.toml    # Dependencies and tooling
 ```
 
